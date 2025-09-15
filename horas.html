@@ -1,65 +1,27 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Cargar horas</title>
-  <link rel="stylesheet" href="../landing_page/css/estilos.css" />
-</head>
-<body>
-  <header>
-    <div class="container">
-      <a id="logo" href="./index.html">Panel del Socio</a>
-      <nav>
-        <ul>
-          <li><a href="./index.html">Inicio</a></li>
-          <li><a class="active" href="./horas.html">Cargar Horas</a></li>
-          <li><a href="./comprobantes.html">Subir Comprobantes</a></li>
-          <li><a id="logout" href="#">Salir</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <h1 style="margin:1.5rem 0; color:#2C3E50;">Registro de horas</h1>
-
-    <form id="formHoras" class="form-cliente" autocomplete="off">
-      <div class="form-group">
-        <label for="fecha">Fecha</label>
-        <input type="date" id="fecha" name="fecha" required />
-      </div>
-
-      <div class="form-group">
-        <label for="cantidad">Cantidad de horas</label>
-        <input type="number" id="cantidad" name="cantidad" min="1" max="24" required />
-        <small class="muted">* Si en la semana no alcanzás 21 hs, indicá el motivo abajo.</small>
-      </div>
-
-      <div class="form-group">
-        <label for="descripcion">Motivo / Actividad realizada</label>
-        <textarea id="descripcion" name="descripcion" rows="3" placeholder="Si registrás menos de 21 hs semanales, explicá el motivo."></textarea>
-      </div>
-
-      <button class="btn" type="submit">Guardar</button>
-      <span id="msgHoras" style="display:inline-block;margin-left:.75rem;color:#A0AEC0;"></span>
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Horas</title>
+<link rel="stylesheet" href="css/styles.css">
+<script type="module" src="js/horas.js" defer></script>
+</head><body>
+<div class="container">
+  <div class="card">
+    <h2>Registrar horas</h2>
+    <form id="fh" class="form">
+      <label>Semana (inicio — lunes)</label>
+      <input type="date" name="semana_inicio" required>
+      <label>Horas reportadas (máx 21)</label>
+      <input type="number" name="horas_reportadas" min="0" max="21" step="1" required>
+      <label>Motivo si reportás menos de 21 h</label>
+      <textarea name="motivo" rows="3" placeholder="Obligatorio si &lt; 21"></textarea>
+      <button class="btn">Registrar</button>
+      <p id="mh" class="msg"></p>
     </form>
+  </div>
 
-    <section style="margin:2rem 0;">
-      <h2 style="color:#2C3E50; margin-bottom:.75rem;">Mis últimas horas</h2>
-      <div id="hoursState" class="muted">Cargando…</div>
-      <ul id="hoursList" class="hours-list"></ul>
-      <div id="hoursSummary" class="muted" style="margin-top:.5rem;"></div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="container">
-      <p>© 2025 ZYBER S.A.S. Todos los derechos reservados.</p>
-    </div>
-  </footer>
-
-  <script src="./js/app.js" defer></script>
-  <script>window.Panel.initHoras();</script>
-</body>
-</html>
+  <div class="card">
+    <h2>Mis semanas</h2>
+    <div id="tabla" class="table"></div>
+  </div>
+</div>
+</body></html>
