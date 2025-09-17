@@ -1,89 +1,142 @@
-// Base URLs (ajusta si cambian puertos)
-const API_USUARIOS = "http://127.0.0.1:8001/api";
-const API_COOP     = "http://127.0.0.1:8002/api";
+// home.js
+import {
+  mountTopbar, getToken, getJSON, postFile,
+  $, setMsg, API_COOP, API_USUARIOS
+} from './common.js';
 
-// Token: hash > localStorage
-export function getToken() {
-  const hashTok = new URLSearchParams(location.hash.replace(/^#/, '')).get('token');
-  if (hashTok) {
-    try { localStorage.setItem('token', hashTok); } catch {}
-    history.replaceState(null, '', location.pathname + location.search);
-    return hashTok;
+document.addEventListener('DOMContentLoaded', init);
+
+async function init () {
+  mountTopbar('home');
+
+  const token  = getToken();
+  const gate   = $('#gate');
+  const atajos = $('#atajos');
+
+  // Mensajes por defecto (evita UI vacía)
+  setMsg($('#ai-estado'), 'Verificando…', 'ok');
+  setMsg($('#pf-estado'), 'Verificando…', 'ok');
+
+  // Sin token: NO golpeamos APIs → evitamos loop
+  if (!token) {
+    setMsg($('#ai-estado'), 'No hay sesión. Iniciá desde la Landing.', 'bad');
+    setMsg($('#pf-estado'), 'No hay sesión. Iniciá desde la Landing.', 'bad');
+    pintarNombre(null);
+    gate?.classList.remove('hidden');
+    atajos?.classList.add('hidden');
+    return;
   }
-  try { return localStorage.getItem('token'); } catch { return null; }
-}
 
-export function authHeaders(t){ return t ? { Authorization: "Bearer " + t } : {}; }
+  // Traer nombre del socio
+  await loadNombre(token);
 
-export async function getJSON(url, token){
-  const res = await fetch(url, { headers: {Accept:"application/json", ...authHeaders(token)} });
-  const data = await res.json().catch(()=> ({}));
-  if(!res.ok) throw data;
-  return data;
-}
-export async function postJSON(url, body, token){
-  const res = await fetch(url, {
-    method:"POST",
-    headers:{Accept:"application/json","Content-Type":"application/json", ...authHeaders(token)},
-    body: JSON.stringify(body)
+  // Estado inicial (manejo fino de 401/403)
+  await loadEstado(token, gate, atajos);
+
+  // Subida de Aporte Inicial
+  $('#form-ai')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const m = $('[data-msg-ai]');
+    setMsg(m, 'Subiendo…');
+
+    // Tomo el form y creo el FormData
+    const fd = new FormData(e.target);
+    // Campos obligatorios
+    fd.append('tipo', 'aporte_inicial');
+    // ⚠️ NO enviar "periodo" para aporte_inicial (rompe validación)
+
+    try {
+      await postFile(`${API_COOP}/comprobantes`, fd, token);
+      setMsg(m, '¡Enviado! Queda en revisión.', 'good');
+      await loadEstado(token, gate, atajos); // refresca paneles
+      // Opcional: limpiar inputs
+      // e.target.reset();
+    } catch (err) {
+      const em =
+        err?.errors?.archivo?.[0] ||
+        err?.errors?.monto?.[0]   ||
+        err?.errors?.tipo?.[0]    ||
+        err?.err || err?.message || 'No se pudo subir.';
+      setMsg(m, em, 'bad');
+    }
   });
-  const data = await res.json().catch(()=> ({}));
-  if(!res.ok) throw data; return data;
-}
-export async function putJSON(url, body, token){
-  const res = await fetch(url, {
-    method:"PUT",
-    headers:{Accept:"application/json","Content-Type":"application/json", ...authHeaders(token)},
-    body: JSON.stringify(body)
-  });
-  const data = await res.json().catch(()=> ({}));
-  if(!res.ok) throw data; return data;
-}
-export async function postFile(url, formData, token){
-  const res = await fetch(url, { method:"POST", headers:{...authHeaders(token)}, body: formData });
-  const data = await res.json().catch(()=> ({}));
-  if(!res.ok) throw data; return data;
 }
 
-// UI helpers
-export const $  = (s, r=document)=> r.querySelector(s);
-export const $$ = (s, r=document)=> Array.from(r.querySelectorAll(s));
-export function setMsg(el, text, type){ if(!el) return; el.className="msg "+(type||""); el.textContent=text||""; }
-export function fmt(n){ try{ return Number(n).toLocaleString('es-UY'); }catch{ return n; } }
-
-// Topbar reusable
-export function mountTopbar(activeId){
-  const token = getToken();
-  const target = document.createElement('div');
-  target.className = "topbar";
-  target.innerHTML = `
-    <div class="wrap">
-      <a href="index.html" id="nav-home">Inicio</a>
-      <a href="perfil.html" id="nav-perfil">Mis datos</a>
-      <a href="pagos.html" id="nav-pagos">Pagos</a>
-      <a href="horas.html" id="nav-horas">Horas</a>
-      <a href="unidad.html" id="nav-unidad">Unidad</a>
-      <a href="estado.html" id="nav-estado">Estado de cuenta</a>
-      <div class="spacer"></div>
-      <button id="logout">Salir</button>
-    </div>`;
-  document.body.prepend(target);
-
-  // marcar activo
-  const act = document.getElementById('nav-'+activeId);
-  if (act) act.classList.add('active');
-
-  // logout
-  document.getElementById('logout')?.addEventListener('click', () => {
-    try{ localStorage.removeItem('token'); }catch{}
-    location.href = "index.html";
-  });
-
-  if(!token){
-    const b = document.createElement('div');
-    b.className = "banner";
-    b.innerHTML = `<div class="container">No hay sesión. Iniciá desde la Landing.</div>`;
-    document.body.prepend(b);
+/* ============================
+   Datos del socio (nombre)
+   ============================ */
+async function loadNombre(token) {
+  try {
+    const me = await getJSON(`${API_USUARIOS}/me`, token);
+    // Soporta distintos formatos de respuesta (/me)
+    const u = me?.user ?? me ?? {};
+    const nombre =
+      u.nombre ??
+      (u.primer_nombre && u.primer_apellido ? `${u.primer_nombre} ${u.primer_apellido}` : null) ??
+      u.nombre_completo ?? u.name ?? u.email ?? '';
+    pintarNombre(nombre);
+  } catch {
+    // Si falla /me no rompemos la pantalla
+    pintarNombre(null);
   }
 }
-export { API_USUARIOS, API_COOP };
+
+function pintarNombre(nombre) {
+  const el = $('#nombre-socio');
+  if (!el) return;
+  el.textContent = nombre ? String(nombre) : '';
+}
+
+/* ============================
+   Estado inicial (sin loops)
+   ============================ */
+async function loadEstado(token, gate, atajos) {
+  try {
+    const r  = await getJSON(`${API_COOP}/estado-inicial`, token);
+    const s  = r?.estado || {};
+    const ai = String(s.aporte_inicial ?? 'no_presentado').toLowerCase();
+    const pf = String(s.perfil         ?? 'incompleto').toLowerCase();
+    const un = String(s.unidad         ?? 'no_asignada').toLowerCase();
+
+    setMsg($('#ai-estado'), map(ai), mapType(ai));
+    setMsg($('#pf-estado'), map(pf), mapType(pf));
+
+    const ok = (ai === 'aprobado' && pf === 'aprobado' && un === 'asignada');
+    if (ok) { gate?.classList.add('hidden'); atajos?.classList.remove('hidden'); }
+    else    { gate?.classList.remove('hidden'); atajos?.classList.add('hidden'); }
+
+  } catch (e) {
+    // ⚠️ Importante: NO redirijas, NO recargues → evitamos bucle
+    if (e?.status === 401) {
+      setMsg($('#ai-estado'), 'Sesión inválida para la API de Cooperativa.', 'bad');
+      setMsg($('#pf-estado'), 'Sesión inválida para la API de Cooperativa.', 'bad');
+      gate?.classList.remove('hidden'); atajos?.classList.add('hidden');
+      return;
+    }
+    if (e?.status === 403) {
+      // Logueado pero sin aprobación todavía
+      setMsg($('#ai-estado'), 'Esperá aprobación del backoffice.', 'ok');
+      setMsg($('#pf-estado'), 'Tu cuenta aún no está aprobada.', 'ok');
+      gate?.classList.remove('hidden'); atajos?.classList.add('hidden');
+      return;
+    }
+    setMsg($('#ai-estado'), 'Error consultando estado.', 'bad');
+    setMsg($('#pf-estado'), 'Error consultando estado.', 'bad');
+  }
+}
+
+/* ============================
+   Helpers de UI
+   ============================ */
+function map(x) {
+  return {
+    no_presentado: 'Falta subir el comprobante.',
+    pendiente:     'En revisión.',
+    aprobado:      'Aprobado ✔',
+    rechazado:     'Rechazado ✖',
+    incompleto:    'Incompleto.',
+  }[x] || x;
+}
+function mapType(x) {
+  return x === 'aprobado' ? 'good' : (x === 'rechazado' ? 'bad' : 'ok');
+}
