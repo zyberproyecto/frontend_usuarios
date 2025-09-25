@@ -1,5 +1,5 @@
 import {
-  mountTopbar, getToken, getJSON, putJSON, $, setMsg, API_USUARIOS
+  mountTopbar, getToken, getJSON, postJSON, $, setMsg, API_COOP
 } from './common.js';
 
 mountTopbar('perfil');
@@ -7,27 +7,28 @@ const token = getToken();
 
 async function prefill() {
   try {
-    const r = await getJSON(`${API_USUARIOS}/perfil`, token);
+    const r = await getJSON(`${API_COOP}/perfil`, token); // <- API_COOP
     const p = r?.perfil || {};
     const f = $('#f');
+    if (!f) return;
 
-    f.ocupacion.value                    = p.ocupacion ?? '';
-    f.ingresos_nucleo_familiar.value     = p.ingresos_nucleo_familiar ?? '';
-    f.integrantes_familia.value          = p.integrantes_familia ?? '';
-    f.contacto.value                     = p.contacto ?? '';
-    f.direccion.value                    = p.direccion ?? '';
-    f.acepta_declaracion_jurada.checked  = !!p.acepta_declaracion_jurada;
-    f.acepta_reglamento_interno.checked  = !!p.acepta_reglamento_interno;
+    f.ocupacion.value                   = p.ocupacion ?? '';
+    f.ingresos_nucleo_familiar.value    = p.ingresos_nucleo_familiar ?? '';
+    f.integrantes_familia.value         = p.integrantes_familia ?? '';
+    f.contacto.value                    = p.contacto ?? '';
+    f.direccion.value                   = p.direccion ?? '';
+    f.acepta_declaracion_jurada.checked = !!p.acepta_declaracion_jurada;
+    f.acepta_reglamento_interno.checked = !!p.acepta_reglamento_interno;
   } catch {
     // silencioso
   }
 }
 
 $('#f')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
+  e.preventDefault(); // evita GET perfil.html?... y usamos fetch
+
   const f = e.target;
   const m = $('#m');
-
   setMsg(m, 'Guardando…');
 
   const payload = {
@@ -41,8 +42,16 @@ $('#f')?.addEventListener('submit', async (e) => {
   };
 
   try {
-    await putJSON(`${API_USUARIOS}/perfil`, payload, token);
-    setMsg(m, '¡Enviado! Queda en revisión.', 'good');
+    await postJSON(`${API_COOP}/perfil`, payload, token);
+
+  // Mostrar mensaje un momento
+  setMsg(m, '¡Enviado! Queda en revisión.', 'good');
+
+  // Redirigir después de 1 segundo
+  setTimeout(() => {
+    window.location.href = 'index.html'; 
+    // ⚠️ Cambiá 'index.html' por la página principal real (por ej. home.html)
+  }, 1000);
   } catch (err) {
     const em =
       err?.errors?.ocupacion?.[0] ||
