@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Ingresar | Socios</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/login.js" defer></script>
+</head>
+<body>
+  <div class="container" style="max-width:520px">
+    <div class="card">
+      <h2>Iniciar sesión</h2>
+      <form id="lf" class="form" novalidate>
+        <label for="lg-user">CI o Email</label>
+        <input id="lg-user" name="login" autocomplete="username" inputmode="text" required placeholder="Ej: 41234567 o usuario@mail.com"/>
+
+        <label for="lg-pass">Contraseña</label>
+        <input id="lg-pass" type="password" name="password" autocomplete="current-password" required placeholder="Tu contraseña"/>
+
+        <button class="btn" type="submit">Entrar</button>
+        <p id="lm" class="msg"></p>
+      </form>
+      <p class="muted" style="margin-top:8px">¿Volver al inicio? <a href="index.html">Home de socios</a></p>
+    </div>
+  </div>
+</body>
+</html>

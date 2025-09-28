@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Mis datos</title>
   <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Guard de sesión -->
+  <script src="js/auth.js"></script>
+  <script>
+    requireAuth();
+  </script>
+
+  <!-- Lógica de la página -->
   <script type="module" src="js/perfil.js" defer></script>
 </head>
 <body>
@@ -16,28 +24,28 @@
       <form id="f" class="form" action="javascript:void(0)" autocomplete="on" novalidate>
         <div id="m" class="msg" aria-live="polite"></div>
 
-        <label>Ocupación</label>
-        <input name="ocupacion" required maxlength="191" autocomplete="organization-title" />
+        <label for="pf-ocupacion">Ocupación</label>
+        <input id="pf-ocupacion" name="ocupacion" required maxlength="191" autocomplete="organization-title" placeholder="Ej: Albañil / Docente" />
 
-        <label>Ingresos del núcleo (UYU)</label>
-        <input type="number" name="ingresos_nucleo_familiar" required min="0" step="1" inputmode="numeric" />
+        <label for="pf-ingresos">Ingresos del núcleo (UYU)</label>
+        <input id="pf-ingresos" type="number" name="ingresos_nucleo_familiar" required min="0" step="1" inputmode="numeric" placeholder="Ej: 65000" />
 
-        <label>Cantidad de integrantes</label>
-        <input type="number" name="integrantes_familia" required min="1" step="1" inputmode="numeric" />
+        <label for="pf-integrantes">Cantidad de integrantes</label>
+        <input id="pf-integrantes" type="number" name="integrantes_familia" required min="1" step="1" inputmode="numeric" placeholder="Ej: 4" />
 
-        <label>Contacto (tel alternativo)</label>
-        <input name="contacto" required maxlength="191" type="tel" autocomplete="tel" />
+        <label for="pf-contacto">Contacto (tel alternativo)</label>
+        <input id="pf-contacto" name="contacto" required maxlength="191" type="tel" autocomplete="tel" placeholder="Ej: 099123456" />
 
-        <label>Dirección</label>
-        <input name="direccion" required maxlength="191" autocomplete="street-address" />
+        <label for="pf-direccion">Dirección</label>
+        <input id="pf-direccion" name="direccion" required maxlength="191" autocomplete="street-address" placeholder="Calle y número, ciudad" />
 
-        <label>
-          <input type="checkbox" name="acepta_declaracion_jurada" required />
+        <label class="checkbox">
+          <input type="checkbox" id="pf-dj" name="acepta_declaracion_jurada" required />
           Acepto la Declaración Jurada
         </label>
 
-        <label>
-          <input type="checkbox" name="acepta_reglamento_interno" required />
+        <label class="checkbox">
+          <input type="checkbox" id="pf-ri" name="acepta_reglamento_interno" required />
           Acepto el Reglamento interno
         </label>
 

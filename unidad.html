@@ -1,13 +1,26 @@
-<!doctype html><html lang="es"><head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Mi unidad</title>
-<link rel="stylesheet" href="css/styles.css">
-<script type="module" src="js/unidad.js" defer></script>
-</head><body>
-<div class="container">
-  <div class="card">
-    <h2>Datos de la unidad</h2>
-    <div id="tbl" class="table"></div>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Mi unidad</title>
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Guard de sesión -->
+  <script src="js/auth.js"></script>
+  <script>requireAuth();</script>
+
+  <!-- Lógica de la página -->
+  <script type="module" src="js/unidad.js" defer></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2>Datos de la unidad</h2>
+      <div id="tbl" class="table">
+        <p class="msg ok">Cargando…</p>
+      </div>
+    </div>
   </div>
-</div>
-</body></html>
+</body>
+</html>
