@@ -1,27 +1,48 @@
-// js/common.js
+// =======================================================
+// common.js — Helpers y configuración base del Frontend
+// =======================================================
+// Incluye helpers para fetch, manejo de token y topbar.
+// =======================================================
+
+// === ENDPOINTS ===
 export const API_COOP     = 'http://127.0.0.1:8002/api';
 export const API_USUARIOS = 'http://127.0.0.1:8001/api';
 
+// === DOM helper ===
 export const $ = (sel, ctx = document) => ctx.querySelector(sel);
 
+// === Mensajes (estilos ok/good/bad) ===
 export function setMsg(el, text, kind = 'ok') {
   if (!el) return;
   el.textContent = text;
-  el.classList.remove('ok','good','bad');
+  el.classList.remove('ok', 'good', 'bad');
   el.classList.add(kind);
 }
 
+// === Token (LocalStorage o URL hash) ===
 export function getToken() {
-  const qs = new URLSearchParams(location.hash.slice(1));
-  let t = qs.get('token') || localStorage.getItem('token') || '';
-  if (qs.get('token')) localStorage.setItem('token', t);
-  return t;
+  try {
+    const qs = new URLSearchParams(location.hash.slice(1));
+    let t = qs.get('token') || localStorage.getItem('token') || '';
+    if (qs.get('token')) localStorage.setItem('token', t);
+    t = (t || '').trim();
+    // Limpieza automática
+    if (!t || t.toLowerCase() === 'null' || t.toLowerCase() === 'undefined') {
+      localStorage.removeItem('token');
+      return '';
+    }
+    return t;
+  } catch {
+    return '';
+  }
 }
 
+// === Helper general de respuesta JSON ===
 async function handleJsonResponse(r) {
-  const data = await r.json().catch(() => ({}));
+  let data = {};
+  try { data = await r.json(); } catch {}
   if (!r.ok) {
-    const e = new Error(data?.msg || data?.message || ('HTTP ' + r.status));
+    const e = new Error(data?.msg || data?.message || `HTTP ${r.status}`);
     e.status = r.status;
     e.body = data;
     throw e;
@@ -29,19 +50,21 @@ async function handleJsonResponse(r) {
   return data;
 }
 
-// ===== Authorization helper =====
+// === Headers con Authorization si hay token ===
 function authHeaders(token) {
   const t = token || getToken();
-  return t ? { 'Authorization': 'Bearer ' + t } : {};
+  return t ? { 'Authorization': `Bearer ${t}` } : {};
 }
 
-// ===== HTTP helpers =====
+// === FETCH HELPERS ===
 export async function getJSON(url, token) {
   const r = await fetch(url, {
+    method: 'GET',
     headers: {
       'Accept': 'application/json',
       ...authHeaders(token)
-    }
+    },
+    credentials: 'omit'
   });
   return handleJsonResponse(r);
 }
@@ -54,7 +77,8 @@ export async function postJSON(url, payload, token) {
       'Content-Type': 'application/json',
       ...authHeaders(token)
     },
-    body: JSON.stringify(payload ?? {})
+    body: JSON.stringify(payload ?? {}),
+    credentials: 'omit'
   });
   return handleJsonResponse(r);
 }
@@ -67,7 +91,8 @@ export async function putJSON(url, payload, token) {
       'Content-Type': 'application/json',
       ...authHeaders(token)
     },
-    body: JSON.stringify(payload ?? {})
+    body: JSON.stringify(payload ?? {}),
+    credentials: 'omit'
   });
   return handleJsonResponse(r);
 }
@@ -76,21 +101,24 @@ export async function postFile(url, formData, token) {
   const r = await fetch(url, {
     method: 'POST',
     headers: {
-      ...authHeaders(token) // ¡sin Content-Type! lo pone el browser
+      ...authHeaders(token) // ⚠️ sin Content-Type
     },
-    body: formData
+    body: formData,
+    credentials: 'omit'
   });
   return handleJsonResponse(r);
 }
 
-/* ========================= Nombre del socio ========================= */
+// =======================================================
+// NOMBRE DEL SOCIO (usa /me o /perfil)
+// =======================================================
 async function fetchNombreSocio() {
-  // intenta /me y luego /perfil; acepta nombre_completo como fallback
   try {
     const me = await getJSON(`${API_USUARIOS}/me`);
-    const u  = me?.user || me || {};
+    const u = me?.user || me || {};
     return u.nombre || u.nombre_completo || u.name || '';
-  } catch {
+  } catch (e) {
+    console.warn('No se pudo leer /me:', e);
     try {
       const r = await getJSON(`${API_USUARIOS}/perfil`);
       const u = r?.user || r?.perfil || r || {};
@@ -101,9 +129,10 @@ async function fetchNombreSocio() {
   }
 }
 
-/* ========================= Topbar con nombre + logout ========================= */
+// =======================================================
+// TOPBAR — menú superior + logout + saludo
+// =======================================================
 export async function mountTopbar(active = '') {
-  // crea o reutiliza la barra
   let tb = $('.topbar');
   if (!tb) {
     tb = document.createElement('div');
@@ -123,19 +152,19 @@ export async function mountTopbar(active = '') {
     document.body.prepend(tb);
   }
 
-  // resaltar sección activa
+  // Resalta sección activa
   if (active) {
     document.querySelectorAll('.topbar a[data-nav]')
       .forEach(a => a.classList.toggle('active', a.dataset.nav === active));
   }
 
-  // logout
+  // Botón salir
   $('#btn-logout')?.addEventListener('click', () => {
     try { localStorage.removeItem('token'); } catch {}
     location.href = 'login.html';
   });
 
-  // pintar nombre si hay token
+  // Pintar nombre
   const t = getToken();
   const nameEl = $('#top-username');
   if (!t) {
@@ -146,12 +175,12 @@ export async function mountTopbar(active = '') {
   const nombre = await fetchNombreSocio();
   if (nameEl) nameEl.textContent = nombre ? `Hola, ${nombre}` : '';
 
-  // si existe el span del Home, también lo completamos
+  // También llenar el <span id="nombre-socio"> del Home
   const welcomeEl = $('#nombre-socio');
   if (welcomeEl && nombre) welcomeEl.textContent = nombre;
 }
 
-// (opcional) forzar pintar el nombre del Home
+// Forzar repintar nombre (opcional)
 export async function paintWelcomeName() {
   const el = $('#nombre-socio');
   if (!el) return;
@@ -159,4 +188,8 @@ export async function paintWelcomeName() {
   el.textContent = nombre || '';
 }
 
-console.log('common.js loaded v=topbar-name-fix2', { API_COOP, API_USUARIOS });
+// Log inicial
+console.log('✅ common.js cargado correctamente', {
+  API_COOP,
+  API_USUARIOS
+});

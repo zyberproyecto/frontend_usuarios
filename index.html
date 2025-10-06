@@ -4,19 +4,22 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Cooperativa — Inicio</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css"/>
 
-  <!-- Guard de sesión: bloquea si no hay token -->
+  <!-- =====================================================
+       Guardia de sesión: bloquea si no hay token
+       (usa auth.js que expone requireAuth())
+  ====================================================== -->
   <script src="js/auth.js"></script>
   <script>
-    // si no hay token, redirige a login.html?next=...
-    // (auth.js expone requireAuth() en window)
+    // Si no hay token válido, redirige automáticamente a login.html?next=...
     requireAuth();
   </script>
 
-  <!-- Tu lógica de la página (se ejecuta solo si pasó el guard) -->
-  <script type="module" src="js/home.js?v=fix1" defer></script>
+  <!-- Lógica principal (solo se ejecuta si pasó el guard) -->
+  <script type="module" src="js/home.js?v=final" defer></script>
 </head>
+
 <body>
   <div class="container">
     <!-- Bienvenida -->
@@ -82,7 +85,7 @@
       <p id="un-estado" class="msg ok">Verificando…</p>
       <div id="un-detalle" class="grid-cols-2"></div>
     </div>
-    
+
     <!-- Novedades -->
     <div class="card">
       <h3>Novedades</h3>

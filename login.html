@@ -3,25 +3,47 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Ingresar | Socios</title>
+  <title>Iniciar sesión | Cooperativa Zyber</title>
   <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Script principal -->
   <script type="module" src="js/login.js" defer></script>
 </head>
 <body>
   <div class="container" style="max-width:520px">
     <div class="card">
       <h2>Iniciar sesión</h2>
+
       <form id="lf" class="form" novalidate>
         <label for="lg-user">CI o Email</label>
-        <input id="lg-user" name="login" autocomplete="username" inputmode="text" required placeholder="Ej: 41234567 o usuario@mail.com"/>
+        <input
+          id="lg-user"
+          name="login"
+          type="text"
+          inputmode="text"
+          autocomplete="username"
+          required
+          placeholder="Ej: 41234567 o usuario@mail.com"
+        />
 
         <label for="lg-pass">Contraseña</label>
-        <input id="lg-pass" type="password" name="password" autocomplete="current-password" required placeholder="Tu contraseña"/>
+        <input
+          id="lg-pass"
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          placeholder="Tu contraseña"
+        />
 
         <button class="btn" type="submit">Entrar</button>
-        <p id="lm" class="msg"></p>
+        <p id="lm" class="msg" aria-live="polite"></p>
       </form>
-      <p class="muted" style="margin-top:8px">¿Volver al inicio? <a href="index.html">Home de socios</a></p>
+
+      <p class="muted" style="margin-top:8px">
+        ¿Volver al inicio?
+        <a href="index.html">Ir al Home de socios</a>
+      </p>
     </div>
   </div>
 </body>

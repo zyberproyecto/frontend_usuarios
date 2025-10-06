@@ -1,54 +1,73 @@
-// frontend_usuarios/js/auth.js
-// Guard sencillo para bloquear páginas del frontend de socios si no hay login.
-// Usa localStorage['token'] (igual que tu login.js). No llama a la API todavía.
-
 (function () {
   const TOKEN_KEY = 'token';
 
+  /** Obtener token del almacenamiento local */
   function getToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || ''; }
-    catch { return ''; }
+    try {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
   }
 
-  function setToken(v) {
+  /** Guardar o eliminar token */
+  function setToken(value) {
     try {
-      if (v) localStorage.setItem(TOKEN_KEY, v);
+      if (value) localStorage.setItem(TOKEN_KEY, value);
       else localStorage.removeItem(TOKEN_KEY);
     } catch {}
   }
 
+  /** Devuelve la ruta actual (para redirigir con ?next=) */
   function currentPathWithQuery() {
     return location.pathname + location.search + location.hash;
   }
 
+  /** Redirige al login conservando la URL actual */
   function goToLogin() {
     const next = encodeURIComponent(currentPathWithQuery());
-    // login.html debe estar en la misma carpeta que esta página
     location.href = `login.html?next=${next}`;
   }
 
-  /**
-   * Bloquea la página si no hay token.
-   * Por ahora NO valida contra /me para no tocar la API.
-   * Más adelante, si querés, agregamos validación con fetch a /me.
+  /** 
+   * requireAuth()
+   * Comprueba si hay token. 
+   * Si no lo hay (o es inválido), redirige a login.html.
+   * No consulta a la API (/api/me); eso se hace desde index.html.
    */
   function requireAuth() {
-    const t = getToken();
-    if (!t) {
+    const raw = getToken();
+    const t = (raw || '').trim();
+
+    // Considerar inválidos los valores vacíos o corruptos
+    const invalid =
+      !t ||
+      t.toLowerCase() === 'null' ||
+      t.toLowerCase() === 'undefined';
+
+    if (invalid) {
       goToLogin();
-      return false; // por si querés cortar ejecución del resto
+      return false;
     }
     return true;
   }
 
-  /** Para botón "Salir" en el header */
+  /** Cerrar sesión manualmente (botón "Salir") */
   function logout() {
     setToken('');
     goToLogin();
   }
 
-  // Exponer en window para usar desde los HTML sin módulos
+  // ===== Exponer en window para uso global =====
   window.requireAuth = requireAuth;
   window.logout = logout;
-  window.__zyberAuth = { getToken, setToken }; // utilitario por si lo necesitás
+  window.__zyberAuth = { getToken, setToken };
+
+  // ===== Sincronizar cierre de sesión entre pestañas =====
+  window.addEventListener('storage', (e) => {
+    if (e.key === TOKEN_KEY && !e.newValue) {
+      // si se borra el token desde otra pestaña, recarga al login
+      location.href = 'login.html';
+    }
+  });
 })();
